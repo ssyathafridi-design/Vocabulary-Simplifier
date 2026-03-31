@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VocabGenius | AI Vocabulary Builder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg: #040404;
+            --surface: #0a0a0a;
+            --card: rgba(20, 20, 20, 0.6);
+            --border: rgba(255, 255, 255, 0.08);
+            --accent: #34d399;
+            /* Emerald */
+            --accent-glow: rgba(52, 211, 153, 0.3);
+            --text-main: #f0f0f0;
+            --text-muted: #a0a0a0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text-main);
+            overflow-x: hidden;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4 {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent);
+            border-radius: 10px;
+        }
+
+        /* Effects */
+        .bg-grid {
+            background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        .glow-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(100px);
+            pointer-events: none;
+            z-index: 0;
+            animation: float 30s infinite alternate;
+        }
+
+        .glass {
+            background: var(--card);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+        }
+
+        /* Animations */
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 0.6;
+            }
+
+            50% {
+                opacity: 1;
+            }
+        }
+
+        .fade-in {
+            animation: fadeUp 0.6s ease forwards;
+        }
+
+        .delay-1 {
+            animation-delay: 0.1s;
+            opacity: 0;
+        }
+
+        .delay-2 {
+            animation-delay: 0.2s;
+            opacity: 0;
+        }
+
+        /* Components */
+        .btn-primary {
+            background: var(--accent);
+            color: #000;
+            font-weight: 600;
+            padding: 12px 24px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 0 25px var(--accent-glow);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .input-box {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            border-radius: 12px;
+            padding: 16px;
+            width: 100%;
+            resize: none;
+            transition: all 0.3s;
+        }
+
+        .input-box:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        /* Vocabulary List Styles */
+        .vocab-item {
+            border-bottom: 1px solid var(--border);
+            padding: 12px;
+            transition: background 0.2s;
+        }
+
+        .vocab-item:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .vocab-item:last-child {
+            border-bottom: none;
+        }
+
+        /* Quiz Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .quiz-option {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            padding: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+            width: 100%;
+            color: var(--text-main);
+            font-size: 15px;
+        }
+
+        .quiz-option:hover:not(:disabled) {
+            border-color: var(--accent);
+            background: var(--accent-glow);
+        }
+
+        .quiz-option.correct {
+            border-color: var(--accent);
+            background: rgba(52, 211, 153, 0.2);
+            color: var(--accent);
+        }
+
+        .quiz-option.wrong {
+            border-color: #f87171;
+            background: rgba(248, 113, 113, 0.1);
+            color: #f87171;
+        }
+    </style>
+</head>
+
+<body class="bg-grid">
+
+    <!-- Background Orbs -->
+    <div class="glow-orb"
+        style="width: 600px; height: 600px; background: rgba(16, 185, 129, 0.15); top: -200px; left: -200px;"></div>
+    <div class="glow-orb"
+        style="width: 500px; height: 500px; background: rgba(52, 211, 153, 0.1); bottom: -100px; right: -100px;"></div>
+
+    <!-- Header -->
+    <nav class="fixed top-0 w-full z-50 glass border-b border-[var(--border)]">
+        <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded bg-[var(--accent)] text-black flex items-center justify-center font-bold">V
+                </div>
+                <span class="font-bold text-lg tracking-tight">VocabGenius</span>
+            </div>
+            <div class="flex gap-6 text-sm text-[var(--text-muted)]">
+                <a href="#analyzer" class="hover:text-white transition-colors">Analyzer</a>
+                <a href="#library" class="hover:text-white transition-colors">Library</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="relative z-10 pt-28 pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+
+        <!-- Hero -->
+        <section class="text-center mb-16 fade-in">
+            <h1 class="text-4xl md:text-6xl font-bold tracking-tight mb-4">
+                Master Vocabulary From<br>
+                <span class="text-[var(--accent)]">Context</span>
+            </h1>
+            <p class="text-[var(--text-muted)] max-w-xl mx-auto text-lg">
+                Analyze text to extract difficult words, understand their meaning, and quiz yourself for long-term
+                retention.
+            </p>
+        </section>
+
+        <!-- Main App Grid -->
+        <section id="analyzer" class="grid lg:grid-cols-2 gap-6 mb-24">
+
+            <!-- Input Column -->
+            <div class="fade-in delay-1">
+                <div class="glass rounded-2xl p-6 h-full flex flex-col">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-xl">Reading Passage</h3>
+                        <button id="sampleBtn"
+                            class="text-xs px-3 py-1 rounded bg-white/5 hover:bg-white/10 text-[var(--text-muted)] transition">Load
+                            Sample</button>
+                    </div>
+                    <textarea id="inputText" class="input-box flex-grow min-h-[300px] mb-4"
+                        placeholder="Paste your text here (min 100 words recommended)..."></textarea>
+                    <div class="flex gap-3">
+                        <button id="analyzeBtn" class="btn-primary flex-1 justify-center">
+                            <span>Analyze</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M13 10V3L4 14h7v7l9-11h-7z" />
+                            </svg>
+                        </button>
+                        <button id="saveBtn" class="btn-secondary hidden">Save</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Column -->
+            <div class="fade-in delay-2">
+                <div class="glass rounded-2xl p-6 h-full flex flex-col">
+                    <div class="flex justify-between items-center mb-4 pb-4 border-b border-[var(--border)]">
+                        <h3 class="font-bold text-xl">Extracted Words <span id="wordCountBadge"
+                                class="text-sm font-normal text-[var(--text-muted)]">(0)</span></h3>
+                        <button id="startQuizBtn" class="text-sm text-[var(--accent)] opacity-50 cursor-not-allowed"
+                            disabled>Start Quiz</button>
+                    </div>
+                    <div id="resultsBox" class="flex-grow overflow-y-auto pr-2 space-y-2">
+                        <div
+                            class="h-full flex flex-col items-center justify-center text-center text-[var(--text-muted)] opacity-60">
+                            <svg class="w-12 h-12 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                    d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253">
+                                </path>
+                            </svg>
+                            <p>Analysis results appear here</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Library Section -->
+        <section id="library" class="fade-in">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-bold">My Library</h2>
+                <button id="clearLibBtn" class="text-xs text-red-400/70 hover:text-red-400 transition">Clear
+                    Library</button>
+            </div>
+            <div id="libraryGrid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div
+                    class="glass rounded-xl p-6 col-span-full text-center border-dashed border-2 border-[var(--border)] text-[var(--text-muted)]">
+                    No saved sessions yet.
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Quiz Modal -->
+    <div id="quizModal" class="modal-overlay">
+        <div class="glass rounded-2xl w-full max-w-lg p-8 relative transform scale-95 transition-transform"
+            id="quizContent">
+            <button id="closeQuiz" class="absolute top-4 right-4 text-[var(--text-muted)] hover:text-white">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
+                    </path>
+                </svg>
+            </button>
+
+            <div id="quizStartScreen" class="text-center">
+                <h3 class="text-2xl font-bold mb-2">Ready to Practice?</h3>
+                <p class="text-[var(--text-muted)] mb-6">You will be tested on <span id="quizWordCount">0</span> words.
+                </p>
+                <button id="initQuizBtn" class="btn-primary mx-auto">Begin Quiz</button>
+            </div>
+
+            <div id="quizPlayScreen" class="hidden">
+                <div class="flex justify-between text-sm text-[var(--text-muted)] mb-4">
+                    <span>Question <span id="currentQ">1</span>/<span id="totalQ">10</span></span>
+                    <span>Score: <span id="currentScore">0</span></span>
+                </div>
+                <div class="h-1 w-full bg-white/10 rounded-full mb-8 overflow-hidden">
+                    <div id="progressBar" class="h-full bg-[var(--accent)] w-0 transition-all duration-500"></div>
+                </div>
+
+                <h4 class="text-lg font-semibold mb-6 text-center" id="questionText">What does "word" mean?</h4>
+
+                <div id="optionsContainer" class="space-y-3">
+                    <!-- Options injected here -->
+                </div>
+
+                <button id="nextQBtn" class="btn-primary w-full mt-6 hidden">Next Question</button>
+            </div>
+
+            <div id="quizEndScreen" class="hidden text-center">
+                <div class="text-5xl mb-4">🎉</div>
+                <h3 class="text-2xl font-bold mb-2">Quiz Complete!</h3>
+                <p class="text-[var(--text-muted)] mb-6">You scored <span id="finalScore">0</span>%</p>
+                <button id="restartQuizBtn" class="btn-secondary mr-2">Try Again</button>
+                <button id="exitQuizBtn" class="btn-primary">Exit</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. ROBUST DICTIONARY DATA (Simulated AI) ---
+        // Contains ~150 words to ensure we can find matches in most texts
+        const dictionaryData = {
+            "proliferation": { def: "Rapid increase in number", syn: "spread" },
+            "ubiquitous": { def: "Present everywhere", syn: "omnipresent" },
+            "paradigm": { def: "A typical example or pattern", syn: "model" },
+            "ameliorate": { def: "Make better or more tolerable", syn: "improve" },
+            "ephemeral": { def: "Lasting a very short time", syn: "fleeting" },
+            "pragmatic": { def: "Dealing with things sensibly", syn: "practical" },
+            "eloquent": { def: "Fluent or persuasive in speaking", syn: "articulate" },
+            "resilient": { def: "Able to recover quickly", syn: "tough" },
+            "meticulous": { def: "Showing great attention to detail", syn: "thorough" },
+            "surreptitious": { def: "Kept secret, esp. for illicit purposes", syn: "stealthy" },
+            "precipitated": { def: "Cause (an event) to happen suddenly", syn: "triggered" },
+            "pedagogical": { def: "Relating to teaching", syn: "educational" },
+            "renaissance": { def: "A revival of art or learning", syn: "rebirth" },
+            "unprecedented": { def: "Never done or known before", syn: "novel" },
+            "sophisticated": { def: "Developed to a high degree of complexity", syn: "advanced" },
+            "integration": { def: "The action of combining", syn: "unification" },
+            "necessitates": { def: "Make necessary", syn: "requires" },
+            "obfuscate": { def: "Render obscure or unclear", syn: "confuse" },
+            "autonomous": { def: "Having self-government", syn: "independent" },
+            "acuity": { def: "Sharpness of thought or vision", syn: "keenness" },
+            "algorithms": { def: "Process or set of rules", syn: "procedures" },
+            "linguistic": { def: "Relating to language", syn: "verbal" },
+            "complex": { def: "Consisting of many parts", syn: "intricate" },
+            "enhance": { def: "Intensify or increase", syn: "improve" },
+            "critical": { def: "Expressing adverse comment", syn: "analytical" },
+            "contextual": { def: "Relating to context", syn: "situational" },
+            "isolates": { def: "Cause to become alone", syn: "separates" },
+            "tailored": { def: "Made for a particular purpose", syn: "customized" },
+            "retention": { def: "Continued possession", syn: "memory" },
+            "comprehension": { def: "Ability to understand", syn: "understanding" },
+            "robust": { def: "Strong and healthy", syn: "sturdy" },
+            "foster": { def: "Encourage development", syn: "promote" },
+            "methodology": { def: "A system of methods", syn: "procedure" },
+            "interactive": { def: "Two-way communication", syn: "participatory" },
+            "vocabulary": { def: "Body of words", syn: "lexicon" },
+            "development": { def: "Process of developing", syn: "growth" },
+            "computational": { def: "Using computers", syn: "digital" },
+            "intersection": { def: "Point where lines cross", syn: "junction" },
+            "frequency": { def: "Rate of occurrence", syn: "prevalence" },
+            "evaluates": { def: "Assess value", syn: "assesses" },
+            "synthesized": { def: "Combine into a whole", syn: "integrate" },
+            "hypothesis": { def: "Proposed explanation", syn: "theory" },
+            "empirical": { def: "Based on observation", syn: "experimental" },
+            "theoretical": { def: "Concerned with theory", syn: "conceptual" },
+            "perspective": { def: "Point of view", syn: "viewpoint" },
+            "ideology": { def: "System of ideas", syn: "doctrine" },
+            "infrastructure": { def: "Basic systems needed", syn: "foundation" },
+            "implementation": { def: "Process of putting into effect", syn: "execution" },
+            "optimization": { def: "Action of making best", syn: "improvement" },
+            "collaboration": { def: "Working together", syn: "cooperation" },
+            "dissemination": { def: "Spreading information", syn: "distribution" },
+            "articulation": { def: "Clear expression", syn: "enunciation" },
+            "diversification": { def: "Process of varying", syn: "variety" },
+            "consolidation": { def: "Combining into single whole", syn: "merger" },
+            "restructuring": { def: "Organizing differently", syn: "reorganizing" },
+            "legitimacy": { def: "Conformity to law", syn: "lawfulness" },
+            "hegemony": { def: "Leadership or dominance", syn: "dominance" },
+            "sovereignty": { def: "Supreme power", syn: "authority" },
+            "globalization": { def: "Process of international integration", syn: "integration" },
+            "industrialization": { def: "Development of industries", syn: "modernization" },
+            "urbanization": { def: "Population shift to cities", syn: "expansion" },
+            "mitigation": { def: "Reduction in severity", syn: "alleviation" },
+            "exacerbate": { def: "Make worse", syn: "aggravate" },
+            "facilitate": { def: "Make easier", syn: "assist" },
+            "necessity": { def: "Requirement", syn: "need" },
+            "abundance": { def: "Large quantity", syn: "plenty" },
+            "scarcity": { def: "Shortage", syn: "lack" },
+            "fluctuations": { def: "Irregular changes", syn: "variations" },
+            "comprehensive": { def: "Complete and including everything", syn: "thorough" },
+            "accumulation": { def: "Gathering or acquiring", syn: "collection" },
+            "interpretation": { def: "Explaining meaning", syn: "explanation" },
+            "strategic": { def: "Relating to strategy", syn: "tactical" },
+            "innovative": { def: "Featuring new methods", syn: "creative" },
+            "conventional": { def: "Based on convention", syn: "traditional" },
+            "preliminary": { def: "Preceding main action", syn: "initial" },
+            "subsequent": { def: "Coming after", syn: "following" },
+            "consecutive": { def: "Following continuously", syn: "successive" },
+            "simultaneous": { def: "Occurring at same time", syn: "concurrent" },
+            "spontaneous": { def: "Performed without planning", syn: "impulsive" },
+            "systematic": { def: "Methodical", syn: "orderly" },
+            "fundamental": { def: "Forming a base", syn: "essential" },
+            "marginal": { def: "Small or minor", syn: "peripheral" },
+            "predominant": { def: "Main or strongest", syn: "dominant" },
+            "negligible": { def: "So small as to be ignored", syn: "insignificant" },
+            "substantial": { def: "Of considerable importance", syn: "significant" },
+            "apparent": { def: "Clearly visible", syn: "obvious" },
+            "ambiguous": { def: "Open to interpretation", syn: "unclear" },
+            "explicit": { def: "Stated clearly", syn: "precise" },
+            "implicit": { def: "Implied but not stated", syn: "suggested" },
+            "hypothetical": { def: "Based on hypothesis", syn: "theoretical" },
+            "controversial": { def: "Causing disagreement", syn: "debatable" },
+            "negotiation": { def: "Discussion to reach agreement", syn: "bargaining" },
+            "reconciliation": { def: "Restoration of friendly relations", syn: "settlement" },
+            "deterioration": { def: "Becoming worse", syn: "decline" },
+            "amplification": { def: "Making larger", syn: "expansion" },
+            "verification": { def: "Process of verifying", syn: "confirmation" },
+            "validation": { def: "Checking validity", syn: "approval" },
+            "modification": { def: "Partial change", syn: "alteration" },
+            "adaptation": { def: "Process of adapting", syn: "adjustment" },
+            "transformation": { def: "Marked change in form", syn: "conversion" },
+            "preservation": { def: "Maintaining in original state", syn: "conservation" },
+            "restoration": { def: "Bringing back to former condition", syn: "renovation" }
+        };
+
+        // Sample text guaranteed to have at least 20 matches
+        const samplePassage = `The proliferation of digital technology has precipitated a paradigm shift in pedagogical methodologies. While traditional education relied on a teacher-centric model, modern approaches necessitate a more interactive and student-focused framework. This unprecedented integration of sophisticated algorithms into learning platforms has created both opportunities and challenges. Proponents argue that such technological renaissance fosters autonomous learning and enhances comprehension through personalized content. Conversely, critics suggest that over-reliance on computational tools might obfuscate fundamental concepts, leading to a deterioration of critical thinking skills. The ubiquitous nature of information requires students to develop sophisticated filtering mechanisms to distinguish empirical evidence from mere speculation. Consequently, the contemporary curriculum must emphasize the synthesis of theoretical knowledge with pragmatic application. This holistic approach ensures the retention of core principles while facilitating the development of innovative solutions to complex global problems.`;
+
+        // --- 2. APPLICATION STATE ---
+        let currentVocabList = [];
+        let quizState = {
+            active: false,
+            questions: [],
+            currentIndex: 0,
+            score: 0
+        };
+
+        // --- 3. DOM REFERENCES ---
+        const inputText = document.getElementById('inputText');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const sampleBtn = document.getElementById('sampleBtn');
+        const saveBtn = document.getElementById('saveBtn');
+        const startQuizBtn = document.getElementById('startQuizBtn');
+        const resultsBox = document.getElementById('resultsBox');
+        const wordCountBadge = document.getElementById('wordCountBadge');
+        const libraryGrid = document.getElementById('libraryGrid');
+        const clearLibBtn = document.getElementById('clearLibBtn');
+
+        // Quiz Elements
+        const quizModal = document.getElementById('quizModal');
+        const quizContent = document.getElementById('quizContent');
+        const closeQuiz = document.getElementById('closeQuiz');
+        const quizStartScreen = document.getElementById('quizStartScreen');
+        const quizPlayScreen = document.getElementById('quizPlayScreen');
+        const quizEndScreen = document.getElementById('quizEndScreen');
+        const initQuizBtn = document.getElementById('initQuizBtn');
+        const nextQBtn = document.getElementById('nextQBtn');
+        const restartQuizBtn = document.getElementById('restartQuizBtn');
+        const exitQuizBtn = document.getElementById('exitQuizBtn');
+
+        // --- 4. CORE LOGIC ---
+
+        function analyzeText(text) {
+            // Clean and tokenize text
+            const words = text.toLowerCase().match(/\b(\w+)\b/g);
+            if (!words) return [];
+
+            const found = [];
+            const uniqueWords = [...new Set(words)]; // Remove duplicates from input
+
+            uniqueWords.forEach(w => {
+                if (dictionaryData[w]) {
+                    found.push({
+                        term: w,
+                        def: dictionaryData[w].def,
+                        syn: dictionaryData[w].syn,
+                        context: findContext(text, w)
+                    });
+                }
+            });
+
+            return found;
+        }
+
+        function findContext(text, word) {
+            const regex = new RegExp(`(.{0,30}\\b${word}\\b.{0,30})`, 'i');
+            const match = text.match(regex);
+            return match ? `...${match[0]}...` : '';
+        }
+
+        function renderResults(vocabArray) {
+            if (vocabArray.length === 0) {
+                resultsBox.innerHTML = `<div class="text-center text-[var(--text-muted)] py-8">No complex vocabulary found. Try a denser text.</div>`;
+                startQuizBtn.disabled = true;
+                startQuizBtn.classList.add('opacity-50');
+                saveBtn.classList.add('hidden');
+                return;
+            }
+
+            resultsBox.innerHTML = vocabArray.map(item => `
+        <div class="vocab-item rounded-lg px-2">
+          <div class="flex justify-between items-start mb-1">
+            <span class="font-bold text-[var(--accent)] capitalize">${item.term}</span>
+          </div>
+          <p class="text-sm text-[var(--text-main)] mb-1">${item.def}</p>
+          <p class="text-xs text-[var(--text-muted)]"><span class="text-[var(--accent)]">Syn: </span>${item.syn}</p>
+          <p class="text-xs italic opacity-70 mt-2 border-l-2 border-[var(--accent)] pl-2">${item.context}</p>
+        </div>
+      `).join('');
+
+            wordCountBadge.textContent = `(${vocabArray.length})`;
+            startQuizBtn.disabled = false;
+            startQuizBtn.classList.remove('opacity-50');
+            saveBtn.classList.remove('hidden');
+        }
+
+        // --- 5. QUIZ LOGIC ---
+
+        function startQuiz() {
+            if (currentVocabList.length < 4) {
+                alert("Need at least 4 words to start a quiz.");
+                return;
+            }
+
+            // Reset State
+            quizState.score = 0;
+            quizState.currentIndex = 0;
+            quizState.active = true;
+
+            // Generate Questions
+            // Shuffle the vocab list first
+            let shuffledVocab = [...currentVocabList].sort(() => Math.random() - 0.5);
+            // Take max 10 questions
+            quizState.questions = shuffledVocab.slice(0, 10);
+
+            // UI Setup
+            document.getElementById('quizWordCount').textContent = quizState.questions.length;
+            document.getElementById('totalQ').textContent = quizState.questions.length;
+
+            quizStartScreen.classList.remove('hidden');
+            quizPlayScreen.classList.add('hidden');
+            quizEndScreen.classList.add('hidden');
+
+            openModal();
+        }
+
+        function loadQuestion() {
+            const qData = quizState.questions[quizState.currentIndex];
+
+            // Update Progress
+            document.getElementById('currentQ').textContent = quizState.currentIndex + 1;
+            document.getElementById('currentScore').textContent = quizState.score;
+            document.getElementById('progressBar').style.width = `${((quizState.currentIndex) / quizState.questions.length) * 100}%`;
+
+            // Set Question
+            document.getElementById('questionText').textContent = `What does "${qData.term}" mean?`;
+
+            // Generate Options
+            // 1 Correct, 3 Wrong from the same list
+            let options = [qData.def];
+            let wrongPool = currentVocabList.filter(v => v.term !== qData.term);
+
+            // Shuffle wrong pool and take 3
+            wrongPool.sort(() => Math.random() - 0.5);
+
+            for (let i = 0; i < 3; i++) {
+                if (wrongPool[i]) options.push(wrongPool[i].def);
+                else options.push("Related concept"); // Fallback if not enough words
+            }
+
+            // Shuffle final options
+            options.sort(() => Math.random() - 0.5);
+
+            const optsContainer = document.getElementById('optionsContainer');
+            optsContainer.innerHTML = options.map((opt, idx) => `
+        <button class="quiz-option" data-correct="${opt === qData.def}">${opt}</button>
+      `).join('');
+
+            // Add listeners
+            optsContainer.querySelectorAll('.quiz-option').forEach(btn => {
+                btn.addEventListener('click', handleAnswer);
+            });
+
+            nextQBtn.classList.add('hidden');
+        }
+
+        function handleAnswer(e) {
+            const buttons = document.querySelectorAll('.quiz-option');
+            const selected = e.target;
+            const isCorrect = selected.dataset.correct === 'true';
+
+            // Disable all buttons
+            buttons.forEach(btn => {
+                btn.disabled = true;
+                if (btn.dataset.correct === 'true') {
+                    btn.classList.add('correct');
+                } else if (btn === selected && !isCorrect) {
+                    btn.classList.add('wrong');
+                }
+            });
+
+            if (isCorrect) {
+                quizState.score++;
+                document.getElementById('currentScore').textContent = quizState.score;
+            }
+
+            nextQBtn.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            quizState.currentIndex++;
+            if (quizState.currentIndex < quizState.questions.length) {
+                loadQuestion();
+            } else {
+                endQuiz();
+            }
+        }
+
+        function endQuiz() {
+            quizPlayScreen.classList.add('hidden');
+            quizEndScreen.classList.remove('hidden');
+
+            const percentage = Math.round((quizState.score / quizState.questions.length) * 100);
+            document.getElementById('finalScore').textContent = percentage + '%';
+        }
+
+        function openModal() {
+            quizModal.classList.add('active');
+            setTimeout(() => quizContent.style.transform = 'scale(1)', 10);
+        }
+        function closeModal() {
+            quizModal.classList.remove('active');
+            quizContent.style.transform = 'scale(0.95)';
+            quizState.active = false;
+        }
+
+        // --- 6. HISTORY / STORAGE ---
+
+        function saveSession() {
+            if (currentVocabList.length === 0) return;
+
+            const snippet = inputText.value.substring(0, 40) + "...";
+            const history = JSON.parse(localStorage.getItem('vocabGeniusHistory') || '[]');
+
+            const newEntry = {
+                id: Date.now(),
+                date: new Date().toLocaleDateString(),
+                snippet: snippet,
+                words: currentVocabList
+            };
+
+            history.unshift(newEntry);
+            if (history.length > 8) history.pop(); // Keep last 8 sessions
+
+            localStorage.setItem('vocabGeniusHistory', JSON.stringify(history));
+            renderLibrary();
+
+            // Visual feedback
+            saveBtn.textContent = "Saved!";
+            setTimeout(() => saveBtn.innerHTML = "Save", 1500);
+        }
+
+        function renderLibrary() {
+            const history = JSON.parse(localStorage.getItem('vocabGeniusHistory') || '[]');
+
+            if (history.length === 0) {
+                libraryGrid.innerHTML = `<div class="glass rounded-xl p-6 col-span-full text-center border-dashed border-2 border-[var(--border)] text-[var(--text-muted)]">No saved sessions yet.</div>`;
+                return;
+            }
+
+            libraryGrid.innerHTML = history.map(item => `
+        <div class="glass rounded-xl p-4 hover:border-[var(--accent)] transition-all cursor-pointer" onclick="loadSession(${item.id})">
+          <div class="flex justify-between items-start mb-2">
+            <span class="text-xs text-[var(--text-muted)]">${item.date}</span>
+            <span class="text-[var(--accent)] font-bold text-sm">${item.words.length} words</span>
+          </div>
+          <p class="text-xs text-[var(--text-muted)] truncate">${item.snippet}</p>
+        </div>
+      `).join('');
+        }
+
+        function loadSession(id) {
+            const history = JSON.parse(localStorage.getItem('vocabGeniusHistory') || '[]');
+            const session = history.find(h => h.id === id);
+            if (session) {
+                currentVocabList = session.words;
+                // Restore text? We don't store full text in history object in this simple version to save space, 
+                // but we can simulate it or just reload the list. Let's just reload the list.
+                resultsBox.innerHTML = ''; // Clear current
+                renderResults(currentVocabList);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        // --- 7. EVENT LISTENERS ---
+
+        analyzeBtn.addEventListener('click', () => {
+            const text = inputText.value.trim();
+            if (text.length < 20) {
+                alert("Please enter a longer passage.");
+                return;
+            }
+            currentVocabList = analyzeText(text);
+            renderResults(currentVocabList);
+        });
+
+        sampleBtn.addEventListener('click', () => {
+            inputText.value = samplePassage;
+        });
+
+        saveBtn.addEventListener('click', saveSession);
+
+        startQuizBtn.addEventListener('click', startQuiz);
+        closeQuiz.addEventListener('click', closeModal);
+        initQuizBtn.addEventListener('click', () => {
+            quizStartScreen.classList.add('hidden');
+            quizPlayScreen.classList.remove('hidden');
+            loadQuestion();
+        });
+        nextQBtn.addEventListener('click', nextQuestion);
+        restartQuizBtn.addEventListener('click', startQuiz);
+        exitQuizBtn.addEventListener('click', closeModal);
+
+        clearLibBtn.addEventListener('click', () => {
+            if (confirm("Delete all saved history?")) {
+                localStorage.removeItem('vocabGeniusHistory');
+                renderLibrary();
+            }
+        });
+
+        // Initialize
+        renderLibrary();
+
+    </script>
+</body>
+</html>
